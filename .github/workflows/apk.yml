@@ -1,4 +1,4 @@
-name: Build probe APK
+name: Build fixed-signature APK
 on:
   push:
     branches: [main]
@@ -26,10 +26,36 @@ jobs:
           mkdir -p app/libs
           curl -fL --retry 4 --retry-all-errors -o app/libs/sherpa-onnx.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.14/sherpa-onnx-1.12.14.aar
           echo '5a629a899888cb2760e245d9d5340858b15591aee7fa13644cf57199ff2829b9  app/libs/sherpa-onnx.aar' | sha256sum -c -
-      - run: gradle :app:assembleDebug --no-daemon
+      - name: Prepare fixed signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Register KEYSTORE_BASE64 and KEYSTORE_PASSWORD in repository Actions secrets. No temporary signing fallback."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/opensuboverlay-release.p12"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/opensuboverlay-release.p12" >> "$GITHUB_ENV"
+          keytool -list -keystore "$RUNNER_TEMP/opensuboverlay-release.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias key >/dev/null
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Verify signing certificate
+        run: |
+          mkdir -p dist
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk > dist/SIGNING-CERT.txt
+          cat dist/SIGNING-CERT.txt
+          grep -qi 'b801197be5ce065001481adde0229976b3b79513d480a8a08e00a3785b488e89' dist/SIGNING-CERT.txt
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/opensuboverlay-release.p12"
       - run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/OpenSubOverlay-v0.0.4.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/OpenSubOverlay-v0.0.4-signed.apk
           cd dist
           sha256sum OpenSubOverlay-v0.0.4.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4

@@ -4,3 +4,7 @@ local.properties
 *.jks
 *.keystore
 app/libs/*.aar
+
+*.p12
+KEYSTORE_BASE64.txt
+KEYSTORE_PASSWORD.txt
