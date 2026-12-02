@@ -10,6 +10,7 @@ final class SpeechEngine implements AutoCloseable {
  OfflineSenseVoiceModelConfig sv=m.getSenseVoice();sv.setModel(new File(dir,"model.int8.onnx").getAbsolutePath());sv.setLanguage(lang);sv.setUseInverseTextNormalization(true);
  recognizer=new OfflineRecognizer(null,cfg);
  }
- String decode(float[] samples){OfflineStream s=recognizer.createStream();try{s.acceptWaveform(samples,16000);recognizer.decode(s);return recognizer.getResult(s).getText().trim();}finally{s.release();}}
+ OfflineRecognizerResult decodeResult(float[] samples){OfflineStream s=recognizer.createStream();try{s.acceptWaveform(samples,16000);recognizer.decode(s);return recognizer.getResult(s);}finally{s.release();}}
+ String decode(float[] samples){return decodeResult(samples).getText().trim();}
  public void close(){recognizer.release();}
 }

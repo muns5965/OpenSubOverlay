@@ -55,13 +55,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/opensuboverlay-release.p12"
       - run: |
           mkdir -p dist
-          APK_NAME="OpenSubOverlay-v0.0.4-signed.apk"
+          APK_NAME="OpenSubOverlay-v0.0.5-signed.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/$APK_NAME"
           cd dist
           sha256sum "$APK_NAME" > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenSubOverlay-v0.0.4
+          name: OpenSubOverlay-v0.0.5
           path: dist/
           if-no-files-found: error
