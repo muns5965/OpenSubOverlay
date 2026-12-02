@@ -20,6 +20,10 @@ final class SubtitleSplitter {
    boolean gap=!last&&times[i+1]-times[i]>=0.45f;
    boolean longCue=next-cueStart>=64000||normalized.codePointCount(from,to)>=46;
    // Only cut at observed token boundaries; never distribute time by character count.
+   // Keep trailing punctuation and empty tokens with the preceding text.
+   if(!last){String following=norm(tokens[i+1]);if(following.isEmpty()||following.codePoints().allMatch(cp->{
+    int type=Character.getType(cp);return type==Character.CONNECTOR_PUNCTUATION||type==Character.DASH_PUNCTUATION||type==Character.END_PUNCTUATION||type==Character.FINAL_QUOTE_PUNCTUATION||type==Character.OTHER_PUNCTUATION;
+   }))continue;}
    if(!last&&!(sentence||gap||longCue))continue;
    if(!last&&next-cueStart<8000)continue;
    if(!last&&next<=cueStart)continue;
