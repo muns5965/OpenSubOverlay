@@ -10,6 +10,8 @@ public final class SubtitleSplitterTest {
   var r=SubtitleSplitter.split("ほ！",new String[]{"ほ","！"},new float[]{1.26f,2.46f},0,41376,true);
   check(r.size()==1&&r.get(0).speechStart==20160&&r.get(0).start==18560,"leading silence correction");
   check(SubtitleSplitter.split("異なる",new String[]{"はい","。"},new float[]{0,.5f},0,16000,true).size()==1,"mismatch fallback");
+  var digits=SubtitleSplitter.split("黒金33個。",new String[]{"黒","金","3","3","個","。"},new float[]{0,.2f,1,5,5.2f,5.4f},0,96000,true);
+  for(var cue:digits)check(!cue.text.endsWith("3"),"numeric boundary");
   System.out.println("SubtitleSplitter tests passed");
  }
 }
