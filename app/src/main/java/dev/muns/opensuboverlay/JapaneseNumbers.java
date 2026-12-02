@@ -11,7 +11,7 @@ final class JapaneseNumbers {
   BigInteger total=BigInteger.ZERO,section=BigInteger.ZERO,number=BigInteger.ZERO;boolean pending=false;int lastSmall=10000;long lastLarge=Long.MAX_VALUE;
   for(char c:s.toCharArray()){int x=digit(c);if(x>=0){number=number.multiply(BigInteger.TEN).add(BigInteger.valueOf(x));pending=true;continue;}
    int small=c=='十'?10:c=='百'?100:c=='千'?1000:0;
-   if(small>0){if(small>=lastSmall)return null;section=section.add((pending?number:BigInteger.ONE).multiply(BigInteger.valueOf(small)));number=BigInteger.ZERO;pending=false;lastSmall=small;continue;}
+   if(small>0){if(small>=lastSmall||(pending&&(number.signum()==0||number.compareTo(BigInteger.TEN)>=0)))return null;section=section.add((pending?number:BigInteger.ONE).multiply(BigInteger.valueOf(small)));number=BigInteger.ZERO;pending=false;lastSmall=small;continue;}
    long large=c=='万'?10000L:c=='億'?100000000L:c=='兆'?1000000000000L:0;
    if(large==0||large>=lastLarge)return null;BigInteger part=section.add(number);if(part.signum()==0)return null;total=total.add(part.multiply(BigInteger.valueOf(large)));section=number=BigInteger.ZERO;pending=false;lastSmall=10000;lastLarge=large;
   }return total.add(section).add(number).toString();
