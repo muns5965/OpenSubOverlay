@@ -21,6 +21,11 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Test subtitle splitter
+        run: |
+          mkdir -p /tmp/subtitle-tests
+          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java tests/SubtitleSplitterTest.java
+          java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.SubtitleSplitterTest
       - name: Fetch pinned Sherpa ONNX runtime
         run: |
           mkdir -p app/libs
@@ -55,13 +60,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/opensuboverlay-release.p12"
       - run: |
           mkdir -p dist
-          APK_NAME="OpenSubOverlay-v0.0.5-signed.apk"
+          APK_NAME="OpenSubOverlay-v0.0.6-signed.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/$APK_NAME"
           cd dist
           sha256sum "$APK_NAME" > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenSubOverlay-v0.0.5
+          name: OpenSubOverlay-v0.0.6
           path: dist/
           if-no-files-found: error
