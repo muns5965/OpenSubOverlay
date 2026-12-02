@@ -1,38 +1,58 @@
 package dev.muns.opensuboverlay;
 import java.util.*;
 final class SubtitleSplitter {
- static final class Cue {final long start,end;final String text;Cue(long s,long e,String t){start=s;end=e;text=t;}}
+ static final class Cue {
+  final long start,end,speechStart,speechEnd;final String text;
+  Cue(long s,long e,String t){this(s,e,s,e,t);}
+  Cue(long s,long e,long ss,long se,String t){start=s;end=e;speechStart=ss;speechEnd=se;text=t;}
+ }
  static String norm(String s){return s.replace('▁',' ').replaceAll("\\s+","");}
  static boolean boundary(int c){return "。！？!?．.".indexOf(c)>=0;}
- static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid){
+ static boolean real(String s){return s.codePoints().anyMatch(Character::isLetterOrDigit);}
+ static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid){return split(text,tokens,times,start,end,valid,null);}
+ static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid,float[] pcm){
   List<Cue> fallback=Collections.singletonList(new Cue(start,end,text));
-  if(!valid||tokens==null||times==null||tokens.length!=times.length||tokens.length<2||end<=start)return fallback;
-  StringBuilder joined=new StringBuilder();ArrayList<Integer> offsets=new ArrayList<>();
-  for(String token:tokens){if(token==null)return fallback;joined.append(norm(token));offsets.add(joined.length());}
-  String normalized=norm(text);if(!normalized.equals(joined.toString())||normalized.isEmpty())return fallback;
-  // Map exact non-space characters back to original text, retaining its whitespace.
-  int[] map=new int[normalized.length()+1];int k=0;for(int i=0;i<text.length();i++){if(Character.isWhitespace(text.charAt(i))||text.charAt(i)=='▁')continue;if(k>=normalized.length())return fallback;map[k++]=i;}if(k!=normalized.length())return fallback;map[k]=text.length();
-  ArrayList<Cue> cues=new ArrayList<>();int first=0,from=0;long cueStart=start;
+  if(!valid||tokens==null||times==null||tokens.length!=times.length||tokens.length==0||end<=start)return fallback;
+  String normalized=norm(text);StringBuilder joined=new StringBuilder();ArrayList<Integer> positions=new ArrayList<>();ArrayList<Long> frames=new ArrayList<>();
+  float prev=-1;
   for(int i=0;i<tokens.length;i++){
-   int to=offsets.get(i);if(to<=from)continue;boolean last=i==tokens.length-1;
-   long next=last?end:Math.min(end,start+Math.round(times[i+1]*16000.0));long tokenEnd=Math.min(end,start+Math.round(times[i]*16000.0)+1920);
-   boolean sentence=boundary(normalized.charAt(to-1));
-   boolean gap=!last&&times[i+1]-times[i]>=0.45f;
-   boolean longCue=next-cueStart>=64000||normalized.codePointCount(from,to)>=46;
-   // Only cut at observed token boundaries; never distribute time by character count.
-   // Keep trailing punctuation and empty tokens with the preceding text.
-   if(!last){String following=norm(tokens[i+1]);if(following.isEmpty()||following.codePoints().allMatch(cp->{
-    int type=Character.getType(cp);return type==Character.CONNECTOR_PUNCTUATION||type==Character.DASH_PUNCTUATION||type==Character.END_PUNCTUATION||type==Character.FINAL_QUOTE_PUNCTUATION||type==Character.OTHER_PUNCTUATION;
-   }))continue;}
-   if(!last&&!(sentence||gap||longCue))continue;
-   if(!last&&next-cueStart<8000)continue;
-   if(!last&&next<=cueStart)continue;
-   long cueEnd=last?end:Math.min(next,Math.max(cueStart+1,tokenEnd));
-   String part=text.substring(map[from],map[to]).trim();
-   if(part.isEmpty()||!part.codePoints().anyMatch(Character::isLetterOrDigit))continue;
-   cues.add(new Cue(cueStart,cueEnd,part));from=to;first=i+1;cueStart=next;
+   if(tokens[i]==null||!Float.isFinite(times[i])||times[i]<0||times[i]<prev||times[i]>(end-start)/16000.0+.1)return fallback;prev=times[i];
+   String token=norm(tokens[i]);if(real(token)){positions.add(joined.length());frames.add(Math.min(end-1,start+Math.round(times[i]*16000.0)));}joined.append(token);
   }
-  if(from!=normalized.length()||cues.size()<2)return fallback;
-  StringBuilder check=new StringBuilder();long prev=start;for(Cue cue:cues){if(cue.start<prev||cue.end<=cue.start||cue.end>end)return fallback;check.append(norm(cue.text));prev=cue.end;}return check.toString().equals(normalized)?cues:fallback;
+  if(!normalized.equals(joined.toString())||positions.isEmpty())return fallback;
+  int[] map=new int[normalized.length()+1];int k=0;for(int i=0;i<text.length();i++){if(Character.isWhitespace(text.charAt(i))||text.charAt(i)=='▁')continue;if(k>=normalized.length())return fallback;map[k++]=i;}if(k!=normalized.length())return fallback;map[k]=text.length();
+  int n=positions.size();if(n>1500)return fallback;
+  positions.set(0,0);positions.add(normalized.length());
+  // Quiet energy is evidence only; token onset gaps alone are not silence.
+  double[] quiet=new double[n];if(pcm!=null&&pcm.length>0){
+   double sum=0;for(float x:pcm)sum+=x*x;double threshold=Math.max(.0015,Math.sqrt(sum/pcm.length)*.12);
+   for(int i=1;i<n;i++){int lo=(int)Math.max(0,frames.get(i-1)-start),hi=(int)Math.min(pcm.length,frames.get(i)-start);int run=0,best=0;
+    for(int f=lo;f+320<=hi;f+=320){double energy=0;for(int j=f;j<f+320;j++)energy+=pcm[j]*pcm[j];if(Math.sqrt(energy/320)<threshold){run+=320;best=Math.max(best,run);}else run=0;}quiet[i]=best/16000.0;}
+  }
+  double[] cost=new double[n+1];Arrays.fill(cost,Double.POSITIVE_INFINITY);cost[0]=0;int[] back=new int[n+1];
+  for(int j=1;j<=n;j++)for(int i=j-1;i>=0;i--){
+   int from=positions.get(i),to=positions.get(j);int len=normalized.codePointCount(from,to);
+   long ss=frames.get(i),se=Math.min(end,frames.get(j-1)+4800);double dur=Math.max(.06,(se-ss)/16000.0);
+   if(i<j-1&&dur>10)break;
+   int tail=normalized.codePointBefore(to);boolean terminal=boundary(tail);
+   double v=.65+Math.pow(Math.max(0,1.4-dur),2)*2.5+Math.pow(Math.max(0,dur-4.0),2)*.85+Math.pow(Math.max(0,len-42)/12.0,2);
+   if(j<n){v+=terminal? -1.25:1.8;if("、，,".indexOf(tail)>=0)v-=.8;if("はがをにのとへで".indexOf(tail)>=0)v+=1.8;v-=Math.min(2.0,quiet[j]*5);}
+   if(len<=4&&!terminal&&n>j-i)v+=3.0;
+   // Do not merge independent terminal sentences simply to hit duration targets.
+   for(int m=i+1;m<j;m++){int pos=positions.get(m);if(boundary(normalized.codePointBefore(pos))&&frames.get(m)-frames.get(i)>=8000&&frames.get(j-1)-frames.get(m)>=4800)v+=1.8;}
+   if(cost[i]+v<cost[j]){cost[j]=cost[i]+v;back[j]=i;}
+  }
+  if(!Double.isFinite(cost[n]))return fallback;
+  ArrayList<int[]> spans=new ArrayList<>();for(int j=n;j>0;){int i=back[j];spans.add(new int[]{i,j});j=i;}Collections.reverse(spans);
+  ArrayList<Cue> cues=new ArrayList<>();long last=start;StringBuilder check=new StringBuilder();
+  for(int z=0;z<spans.size();z++){int i=spans.get(z)[0],j=spans.get(z)[1];long ss=frames.get(i),limit=j<n?frames.get(j):end;
+   long se=Math.min(limit,Math.min(end,frames.get(j-1)+4800));if(se<=ss)return fallback;
+   long ds=Math.max(last,Math.max(start,ss-1600));long next=z+1<spans.size()?Math.max(ds,frames.get(spans.get(z+1)[0])-1600):end;
+   String part=text.substring(map[positions.get(i)],map[positions.get(j)]).trim();if(!real(part))return fallback;
+   long desired=Math.max(16000,Math.min(64000,part.codePointCount(0,part.length())*1600L));
+   long de=Math.min(next,Math.min(end,Math.max(se,ds+desired)));if(de<=ds)return fallback;
+   cues.add(new Cue(ds,de,ss,se,part));last=de;check.append(norm(part));
+  }
+  return check.toString().equals(normalized)?cues:fallback;
  }
 }
