@@ -14,20 +14,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
         with:
           packages: ''
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Fetch pinned Sherpa ONNX runtime
+        run: |
+          mkdir -p app/libs
+          curl -fL --retry 4 --retry-all-errors -o app/libs/sherpa-onnx.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.14/sherpa-onnx-1.12.14.aar
+          echo '5a629a899888cb2760e245d9d5340858b15591aee7fa13644cf57199ff2829b9  app/libs/sherpa-onnx.aar' | sha256sum -c -
       - run: gradle :app:assembleDebug --no-daemon
       - run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/OpenSubOverlay-v0.0.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/OpenSubOverlay-v0.0.2.apk
           cd dist
-          sha256sum OpenSubOverlay-v0.0.1.apk > SHA256SUMS
+          sha256sum OpenSubOverlay-v0.0.2.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenSubOverlay-v0.0.1
+          name: OpenSubOverlay-v0.0.2
           path: dist/
+          if-no-files-found: error
