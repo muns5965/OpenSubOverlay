@@ -10,14 +10,15 @@ final class SubtitleSplitter {
  static boolean boundary(int c){return "。！？!?．.".indexOf(c)>=0;}
  static boolean real(String s){return s.codePoints().anyMatch(Character::isLetterOrDigit);}
  static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid){return split(text,tokens,times,start,end,valid,null);}
- static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid,float[] pcm){
+ static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid,float[] pcm){return split(text,tokens,times,start,end,valid,pcm,null);}
+ static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid,float[] pcm,int[] speakerByToken){
   List<Cue> fallback=Collections.singletonList(new Cue(start,end,text));
   if(!valid||tokens==null||times==null||tokens.length!=times.length||tokens.length==0||end<=start)return fallback;
-  String normalized=norm(text);StringBuilder joined=new StringBuilder();ArrayList<Integer> positions=new ArrayList<>();ArrayList<Long> frames=new ArrayList<>();
+  String normalized=norm(text);StringBuilder joined=new StringBuilder();ArrayList<Integer> positions=new ArrayList<>();ArrayList<Long> frames=new ArrayList<>();ArrayList<Integer> speakers=new ArrayList<>();
   float prev=-1;
   for(int i=0;i<tokens.length;i++){
    if(tokens[i]==null||!Float.isFinite(times[i])||times[i]<0||times[i]<prev||times[i]>(end-start)/16000.0+.1)return fallback;prev=times[i];
-   String token=norm(tokens[i]);if(real(token)){positions.add(joined.length());frames.add(Math.min(end-1,start+Math.round(times[i]*16000.0)));}joined.append(token);
+   String token=norm(tokens[i]);if(real(token)){positions.add(joined.length());speakers.add(speakerByToken==null?-1:speakerByToken[i]);frames.add(Math.min(end-1,start+Math.round(times[i]*16000.0)));}joined.append(token);
   }
   if(!normalized.equals(joined.toString())||positions.isEmpty())return fallback;
   int[] map=new int[normalized.length()+1];int k=0;for(int i=0;i<text.length();i++){if(Character.isWhitespace(text.charAt(i))||text.charAt(i)=='▁')continue;if(k>=normalized.length())return fallback;map[k++]=i;}if(k!=normalized.length())return fallback;map[k]=text.length();
@@ -36,13 +37,14 @@ final class SubtitleSplitter {
    if(i<j-1&&dur>10)break;
    int tail=normalized.codePointBefore(to);boolean terminal=boundary(tail);
    double v=.65+Math.pow(Math.max(0,1.4-dur),2)*2.5+Math.pow(Math.max(0,dur-4.0),2)*.85+Math.pow(Math.max(0,len-42)/12.0,2);
-   if(j<n&&Character.isDigit(tail)&&Character.isDigit(normalized.codePointAt(to)))continue;
+   if(j<n&&JapaneseNumbers.protectedBoundary(normalized,to))continue;
    // A complete short response can be displayed longer than its speech duration.
    if(terminal){double available=((j<n?frames.get(j):end)-ss)/16000.0;double readable=Math.min(1.4,Math.max(dur,available));v-=Math.pow(Math.max(0,1.4-dur),2)*2.5;v+=Math.pow(Math.max(0,1.4-readable),2)*2.5;}
-   if(j<n){v+=terminal? -1.25:1.8;if("、，,".indexOf(tail)>=0)v-=.8;if("はがをにのとへで".indexOf(tail)>=0)v+=1.8;v-=Math.min(2.0,quiet[j]*5);}
+   if(j<n){v+=terminal? -1.25:1.8;if(speakers.get(j-1)>=0&&speakers.get(j)>=0&&!speakers.get(j-1).equals(speakers.get(j)))v-=3.0;if("、，,".indexOf(tail)>=0)v-=.8;if("はがをにのとへで".indexOf(tail)>=0)v+=1.8;v-=Math.min(2.0,quiet[j]*5);}
    if(len<=4&&!terminal&&n>j-i)v+=3.0;
    // Do not merge independent terminal sentences simply to hit duration targets.
    for(int m=i+1;m<j;m++){int pos=positions.get(m);if(boundary(normalized.codePointBefore(pos))&&frames.get(m)-frames.get(i)>=8000&&frames.get(m)>frames.get(m-1))v+=2.5;}
+   for(int m=i+1;m<j;m++)if(speakers.get(m-1)>=0&&speakers.get(m)>=0&&!speakers.get(m-1).equals(speakers.get(m)))v+=3.0;
    if(cost[i]+v<cost[j]){cost[j]=cost[i]+v;back[j]=i;}
   }
   if(!Double.isFinite(cost[n]))return fallback;

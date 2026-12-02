@@ -24,8 +24,9 @@ jobs:
       - name: Test subtitle splitter
         run: |
           mkdir -p /tmp/subtitle-tests
-          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java tests/SubtitleSplitterTest.java
+          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java app/src/main/java/dev/muns/opensuboverlay/JapaneseNumbers.java app/src/main/java/dev/muns/opensuboverlay/SpeakerMatch.java tests/SubtitleSplitterTest.java tests/JapaneseNumbersTest.java
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.SubtitleSplitterTest
+          java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.JapaneseNumbersTest
       - name: Fetch pinned Sherpa ONNX runtime
         run: |
           mkdir -p app/libs
@@ -60,13 +61,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/opensuboverlay-release.p12"
       - run: |
           mkdir -p dist
-          APK_NAME="OpenSubOverlay-v0.0.7-signed.apk"
+          APK_NAME="OpenSubOverlay-v0.0.8-signed.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/$APK_NAME"
           cd dist
           sha256sum "$APK_NAME" > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenSubOverlay-v0.0.7
+          name: OpenSubOverlay-v0.0.8
           path: dist/
           if-no-files-found: error
