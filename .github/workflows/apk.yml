@@ -24,11 +24,12 @@ jobs:
       - name: Test subtitle splitter
         run: |
           mkdir -p /tmp/subtitle-tests
-          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java app/src/main/java/dev/muns/opensuboverlay/JapaneseNumbers.java app/src/main/java/dev/muns/opensuboverlay/SpeakerMatch.java tests/SubtitleSplitterTest.java tests/JapaneseNumbersTest.java app/src/main/java/dev/muns/opensuboverlay/LiveAudioBuffer.java app/src/main/java/dev/muns/opensuboverlay/LiveCaptionOrder.java app/src/main/java/dev/muns/opensuboverlay/LiveAgreement.java tests/LiveAudioBufferTest.java app/src/main/java/dev/muns/opensuboverlay/DiagnosticWav.java app/src/main/java/dev/muns/opensuboverlay/PartialCaption.java tests/DiagnosticTest.java
+          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java app/src/main/java/dev/muns/opensuboverlay/JapaneseNumbers.java app/src/main/java/dev/muns/opensuboverlay/SpeakerMatch.java tests/SubtitleSplitterTest.java tests/JapaneseNumbersTest.java app/src/main/java/dev/muns/opensuboverlay/LiveAudioBuffer.java app/src/main/java/dev/muns/opensuboverlay/LiveCaptionOrder.java app/src/main/java/dev/muns/opensuboverlay/LiveAgreement.java tests/LiveAudioBufferTest.java app/src/main/java/dev/muns/opensuboverlay/DiagnosticWav.java app/src/main/java/dev/muns/opensuboverlay/PartialCaption.java tests/DiagnosticTest.java app/src/main/java/dev/muns/opensuboverlay/AudioDecimator.java app/src/main/java/dev/muns/opensuboverlay/AudioExperiment.java tests/AudioExperimentTest.java
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.SubtitleSplitterTest
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.JapaneseNumbersTest
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.LiveAudioBufferTest
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.DiagnosticTest
+          java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.AudioExperimentTest
       - name: Fetch pinned Sherpa ONNX runtime
         run: |
           mkdir -p app/libs
@@ -63,13 +64,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/opensuboverlay-release.p12"
       - run: |
           mkdir -p dist
-          APK_NAME="OpenSubOverlay-v0.0.12-signed.apk"
+          APK_NAME="OpenSubOverlay-v0.0.13-signed.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/$APK_NAME"
           cd dist
           sha256sum "$APK_NAME" > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenSubOverlay-v0.0.12
+          name: OpenSubOverlay-v0.0.13
           path: dist/
           if-no-files-found: error
