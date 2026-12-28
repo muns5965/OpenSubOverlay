@@ -10,6 +10,8 @@ final class SessionRecovery {
  static long time(File f){try{return Long.parseLong(f.getName().substring(8,f.getName().indexOf(".srt")));}catch(Exception e){return 0;}}
  static File side(File base,String suffix){return new File(base.getPath()+suffix);}
  static String tail(File f)throws IOException{if(!f.isFile())return "";try(RandomAccessFile r=new RandomAccessFile(f,"r")){long pos=Math.max(0,r.length()-24000);r.seek(pos);byte[] b=new byte[(int)(r.length()-pos)];r.readFully(b);int start=0;if(pos>0){while(start<b.length&&b[start]!=10)start++;if(start<b.length)start++;}return new String(b,start,b.length-start,java.nio.charset.StandardCharsets.UTF_8);}}
+ // Whole status log without the periodic lines, so long sessions keep both START and the summary.
+ static String events(File f)throws IOException{if(!f.isFile())return "";StringBuilder b=new StringBuilder();try(BufferedReader r=new BufferedReader(new InputStreamReader(new FileInputStream(f),java.nio.charset.StandardCharsets.UTF_8))){String line;while((line=r.readLine())!=null)if(!line.contains(" HEARTBEAT ")&&!line.contains(" MEMORY "))b.append(line).append('\n');}return b.toString();}
  static int le(byte[] b,int p,int n){int v=0;for(int i=0;i<n;i++)v|=(b[p+i]&255)<<(8*i);return v;}
  static void set(byte[] b,int p,int v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>>(8*i));}
  static boolean tag(byte[] b,int p,String s){for(int i=0;i<s.length();i++)if(b[p+i]!=(byte)s.charAt(i))return false;return true;}

@@ -8,6 +8,9 @@ final class SubtitleSplitter {
  }
  static String norm(String s){return s.replace('▁',' ').replaceAll("\\s+","");}
  static boolean boundary(int c){return "。！？!?．.".indexOf(c)>=0;}
+ // Uncertain speaker changes must not cut a katakana word such as サイコパス.
+ static boolean katakana(char c){return c>='ァ'&&c<='ヺ'||c=='ー';}
+ static boolean insideKatakana(String s,int pos){return pos>0&&pos<s.length()&&katakana(s.charAt(pos-1))&&katakana(s.charAt(pos));}
  static boolean real(String s){return s.codePoints().anyMatch(Character::isLetterOrDigit);}
  static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid){return split(text,tokens,times,start,end,valid,null);}
  static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid,float[] pcm){return split(text,tokens,times,start,end,valid,pcm,null);}
@@ -37,7 +40,7 @@ final class SubtitleSplitter {
    if(i<j-1&&dur>10)break;
    int tail=normalized.codePointBefore(to);boolean terminal=boundary(tail);
    double v=.65+Math.pow(Math.max(0,1.4-dur),2)*2.5+Math.pow(Math.max(0,dur-4.0),2)*.85+Math.pow(Math.max(0,len-42)/12.0,2);
-   if(j<n&&JapaneseNumbers.protectedBoundary(normalized,to))continue;
+   if(j<n&&(JapaneseNumbers.protectedBoundary(normalized,to)||insideKatakana(normalized,to)))continue;
    // A complete short response can be displayed longer than its speech duration.
    if(terminal){double available=((j<n?frames.get(j):end)-ss)/16000.0;double readable=Math.min(1.4,Math.max(dur,available));v-=Math.pow(Math.max(0,1.4-dur),2)*2.5;v+=Math.pow(Math.max(0,1.4-readable),2)*2.5;}
    if(j<n){v+=terminal? -1.25:1.8;if(speakers.get(j-1)>=0&&speakers.get(j)>=0&&!speakers.get(j-1).equals(speakers.get(j)))v-=3.0;if("、，,".indexOf(tail)>=0)v-=.8;if("はがをにのとへで".indexOf(tail)>=0)v+=1.8;v-=Math.min(2.0,quiet[j]*5);}

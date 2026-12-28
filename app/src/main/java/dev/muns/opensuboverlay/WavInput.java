@@ -18,5 +18,7 @@ final class WavInput implements AutoCloseable {
   }catch(IOException|RuntimeException ex){file.close();throw ex;}
  }
  int read(short[] out)throws IOException{if(remaining==0)return -1;int n=(int)Math.min(remaining,out.length);n-=n%channels;if(n==0)throw new IOException("unaligned buffer");if(bytes.length<n*2)bytes=new byte[n*2];file.readFully(bytes,0,n*2);for(int i=0;i<n;i++)out[i]=(short)((bytes[i*2]&255)|(bytes[i*2+1]<<8));remaining-=n;return n;}
+ // Returned text contains a literal %, so it must never be used as a format string.
+ static String progress(boolean fast,int pass,int repeats,long done,long total){return (fast?"WAV 고속 ":"WAV 실시간 ")+pass+"/"+repeats+" | "+String.format(java.util.Locale.US,"%.1f",100.0*done/total)+"%\n";}
  public void close()throws IOException{file.close();}
 }
