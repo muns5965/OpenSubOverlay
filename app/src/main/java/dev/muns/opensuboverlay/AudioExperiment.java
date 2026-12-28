@@ -7,5 +7,7 @@ final class AudioExperiment {
  static final int[] PREROLL_MS={0,200,300};
  static final int[] MAX_SPEECH_S={4,6,8,10};
  static final int[] THREADS={2,4,6};
+ static final int[] ASR_MODELS={0,1};
+ static final int[] FILTERS={0,1,2};
  static int choice(int x,int[] allowed,int fallback){for(int v:allowed)if(v==x)return x;return fallback;}
 }
