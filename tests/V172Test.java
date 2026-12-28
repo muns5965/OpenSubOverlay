@@ -18,8 +18,8 @@ public final class V172Test {
   // Extension past the limit, for every setting.
   for(int max:new int[]{4,6,8,10}){b=new LiveAudioBuffer(400,500,true,max);b.adapt(200);int ext=0;long before=-1;for(int i=0;i*512<16000*(max+2);i++){b.append(W);s=b.observe(true,false,false,false);if(s==null)continue;if(s.trigger.equals("extension")){ext++;check(s.end-before>=16000&&s.end-s.speechStart>=16000L*max,"gap");check(!b.blocked(s)&&b.blocked(s.id),"allowed");
     long left=s.speechStart+16000L*(max+2)-s.end;check(left*1000/16000>=300,"ends before the cut");}else{check(s.end-s.speechStart<16000L*max,"normal ones stop at the limit");before=s.end;}}check(ext==1&&b.extended()==1&&b.lengthSuppressed()==1,"one extension at "+max+": "+ext);}
-  b=new LiveAudioBuffer(400,500,true,10);b.adapt(1400);check(run(b,16000*12/512,false).trigger.equals("interval")&&b.extended()==0,"too slow: no extension");
-  b=new LiveAudioBuffer(400,500,true,10);b.adapt(200);run(b,16000*10/512+12,false);s=null;for(int i=0;i<40&&(s==null||!s.trigger.equals("extension"));i++){b.append(W);s=b.observe(true,false,false,false);}
+  b=new LiveAudioBuffer(400,500,true,10);b.adapt(451);check(run(b,16000*12/512,false).trigger.equals("interval")&&b.extended()==0,"too slow: no extension");
+  b=new LiveAudioBuffer(400,500,true,10);b.adapt(200);run(b,16000*10/512+2,false);s=null;for(int i=0;i<40&&(s==null||!s.trigger.equals("extension"));i++){b.append(W);s=b.observe(true,false,false,false);}
   check(s!=null&&!b.blocked(s),"waiting");b.append(W);b.observe(true,true,true,false);check(b.blocked(s),"dropped at a pause");
   // Screen timing.
   CaptionTiming t=new CaptionTiming();t.shown(1,1,"あ",false,1000,1400,0,false,false);t.drawn(1,1600);t.shown(2,1,"あい",false,1000,1900,0,false,false);t.drawn(2,2100);t.shown(3,1,"あい",true,1000,3000,3350,false,false);t.drawn(3,3500);

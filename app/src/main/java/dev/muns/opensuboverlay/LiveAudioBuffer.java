@@ -4,9 +4,10 @@ package dev.muns.opensuboverlay;
 final class LiveAudioBuffer {
  static final int RATE=16000,PREROLL=RATE/2,LONG=RATE*6,LONG_INTERVAL=RATE*8/10;
  // RETRY: new audio required after an empty first result. GAP: caption age before the extra one past the length limit.
- // LATE: earliest point past the limit, the middle of the time without captions.
+ // LATE: earliest point past the limit. Many utterances end shortly after it, so a slow device (SLOW, ms) gets no
+ // extra caption: it would only delay the final one.
  // FORCED: the capture loop cuts running speech this long after the limit.
- static final int RETRY=RATE/4,GAP=RATE,LATE=RATE*6/10,FORCED=RATE*2;
+ static final int RETRY=RATE/4,GAP=RATE,LATE=RATE*3/10,FORCED=RATE*2,SLOW=450;
  // Samples between the start reported by Silero in sherpa-onnx and its detection.
  static final int DETECTION_LAG=2*512+RATE*12/100;
  private final float[] ring=new float[RATE*14];private final int first,minimum,maximum;private final boolean optimize;
@@ -51,7 +52,7 @@ final class LiveAudioBuffer {
    if(lengthLimited){
     blockedId=utterance;long left=(speechStart+maximum+FORCED-end)*1000/RATE;extensionStopped=paused||left<inferenceMs;
     // One more caption between the limit and the forced cut, only if it surely ends before the cut.
-    if(extensionUsed||paused||end-speechStart<maximum+LATE||last>=0&&end-last<GAP||left*2<inferenceMs*3)return null;
+    if(extensionUsed||paused||inferenceMs>SLOW||end-speechStart<maximum+LATE||last>=0&&end-last<GAP||left*2<inferenceMs*3)return null;
     extensionUsed=true;extended++;return snapshot(speechStart,"extension");
    }
    if(paused&&!pauseCaption){
