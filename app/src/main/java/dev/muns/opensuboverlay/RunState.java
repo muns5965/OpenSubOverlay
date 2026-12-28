@@ -3,8 +3,10 @@ import java.util.Locale;
 // What the user sees about a run. Pure text and numbers so that it can be tested without Android.
 final class RunState {
  enum Phase{IDLE,PREPARING,RUNNING,FINISHING,ENDED}
- final Phase phase;final boolean replay;final long doneMs,totalMs,silentMs;final String reason,error;
- RunState(Phase p,boolean replay,long done,long total,long silent,String reason,String error){phase=p;this.replay=replay;doneMs=total>0?Math.min(done,total):done;totalMs=total;silentMs=silent;this.reason=reason;this.error=error;}
+ final Phase phase;final boolean replay;final long doneMs,totalMs,silentMs;final String reason,error,setup;
+ RunState(Phase p,boolean replay,long done,long total,long silent,String reason,String error){this(p,replay,done,total,silent,reason,error,"");}
+ // setup: language and the engine that really runs, for example 한국어 · SenseVoice.
+ RunState(Phase p,boolean replay,long done,long total,long silent,String reason,String error,String setup){this.setup=setup;phase=p;this.replay=replay;doneMs=total>0?Math.min(done,total):done;totalMs=total;silentMs=silent;this.reason=reason;this.error=error;}
  static RunState idle(){return new RunState(Phase.IDLE,false,0,0,0,"","");}
  static String clock(long ms){long s=ms/1000;return s>=3600?String.format(Locale.US,"%d:%02d:%02d",s/3600,s/60%60,s%60):String.format(Locale.US,"%d:%02d",s/60,s%60);}
  int permille(){return totalMs<=0?0:(int)Math.min(1000,doneMs*1000/totalMs);}
@@ -18,6 +20,7 @@ final class RunState {
   case RUNNING:return (replay?"WAV 재인식 ":"실시간 인식 ")+position();
   case FINISHING:return "마무리 중 "+position();
   default:return reason.equals("wav_eof")?"완료: 끝까지 인식함 ("+clock(totalMs)+")":reason.equals("user_or_system_stop")?"종료함: "+position():reason.equals("projection_stopped")?"화면 캡처가 끝나 종료됨: "+position():"오류로 중단됨: "+position();}}
+ String line(){String d=detail();return setup.isEmpty()?d:d.isEmpty()?setup:setup+" · "+d;}
  String detail(){switch(phase){
   case IDLE:return "";
   case PREPARING:return "음성인식 모델 불러오는 중";

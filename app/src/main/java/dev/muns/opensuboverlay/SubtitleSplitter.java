@@ -16,6 +16,8 @@ final class SubtitleSplitter {
  static boolean insideHan(String s,int pos){return pos>0&&pos<s.length()&&han(s.charAt(pos-1))&&han(s.charAt(pos));}
  // Small kana, ん and the long vowel mark never start a word.
  static boolean cannotStart(char c){return "ぁぃぅぇぉっゃゅょゎんァィゥェォッャュョヮンー々".indexOf(c)>=0;}
+ // Korean and English words end at a space; tokens do not. Numbers stay with their unit (40만).
+ static boolean spaced(char c){return c>='가'&&c<='힣'||c<128&&Character.isLetterOrDigit(c);}
  static boolean real(String s){return s.codePoints().anyMatch(Character::isLetterOrDigit);}
  static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid){return split(text,tokens,times,start,end,valid,null);}
  static List<Cue> split(String text,String[] tokens,float[] times,long start,long end,boolean valid,float[] pcm){return split(text,tokens,times,start,end,valid,pcm,null);}
@@ -45,6 +47,7 @@ final class SubtitleSplitter {
    if(i<j-1&&dur>10)break;
    int tail=normalized.codePointBefore(to);boolean terminal=boundary(tail);
    double v=.65+Math.pow(Math.max(0,1.4-dur),2)*2.5+Math.pow(Math.max(0,dur-4.0),2)*.85+Math.pow(Math.max(0,len-42)/12.0,2);
+   if(j<n&&map[to]==map[to-1]+1&&spaced(normalized.charAt(to-1))&&spaced(normalized.charAt(to)))continue;
    if(j<n&&(JapaneseNumbers.protectedBoundary(normalized,to)||insideKatakana(normalized,to)||cannotStart(normalized.charAt(to))||insideHan(normalized,to)&&quiet[j]<.25))continue;
    // A complete short response can be displayed longer than its speech duration.
    if(terminal){double available=((j<n?frames.get(j):end)-ss)/16000.0;double readable=Math.min(1.4,Math.max(dur,available));v-=Math.pow(Math.max(0,1.4-dur),2)*2.5;v+=Math.pow(Math.max(0,1.4-readable),2)*2.5;}

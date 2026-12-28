@@ -2,7 +2,7 @@ package dev.muns.opensuboverlay;
 import com.k2fsa.sherpa.onnx.*;
 import java.io.File;
 final class SpeechEngine implements AutoCloseable {
- static final int SENSEVOICE=0,PARAKEET=1;
+ static final int SENSEVOICE=SpeechChoice.SENSEVOICE,PARAKEET=SpeechChoice.PARAKEET;
  final int kind;private final OfflineRecognizer recognizer;
  SpeechEngine(File dir,String lang,int threads){this(SENSEVOICE,dir,lang,threads);}
  SpeechEngine(int kind,File dir,String lang,int threads){
