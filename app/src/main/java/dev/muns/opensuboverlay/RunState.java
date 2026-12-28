@@ -9,6 +9,8 @@ final class RunState {
  static String clock(long ms){long s=ms/1000;return s>=3600?String.format(Locale.US,"%d:%02d:%02d",s/3600,s/60%60,s%60):String.format(Locale.US,"%d:%02d",s/60,s%60);}
  int permille(){return totalMs<=0?0:(int)Math.min(1000,doneMs*1000/totalMs);}
  String position(){return replay&&totalMs>0?clock(doneMs)+" / "+clock(totalMs)+" ("+permille()/10+"%)":clock(doneMs)+" 경과";}
+ // Replay only: without playback nothing else keeps the screen on.
+ boolean keepScreenOn(){return replay&&(phase==Phase.PREPARING||phase==Phase.RUNNING||phase==Phase.FINISHING);}
  boolean failed(){return phase==Phase.ENDED&&!reason.equals("wav_eof")&&!reason.equals("user_or_system_stop")&&!reason.equals("projection_stopped");}
  String title(){switch(phase){
   case IDLE:return "대기 중";
