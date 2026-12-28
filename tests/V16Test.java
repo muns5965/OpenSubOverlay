@@ -16,10 +16,10 @@ public final class V16Test {
   LiveAudioBuffer d=new LiveAudioBuffer(),b=new LiveAudioBuffer(400,300);float[] ms100=new float[1600];
   int first=0,firstDefault=0;for(int i=0;i<30;i++){b.append(ms100);d.append(ms100);if(b.observe(true)!=null&&first==0)first=i;if(d.observe(true)!=null&&firstDefault==0)firstDefault=i;}
   check(first==4&&firstDefault==8,"first partial 400/800 ms "+first+"/"+firstDefault);
-  b.append(ms100);LiveAudioBuffer.Snapshot s=b.observe(true,true,true);check(s!=null&&s.pause,"pause partial");check(b.observe(true,true,true)==null,"no duplicate at same frame");
-  for(int i=0;i<10;i++){b.append(ms100);check(b.observe(true,true,false)==null,"quiet during pause");}
-  b.append(ms100);check(b.observe(true,false,false)!=null,"resumes after pause");
-  b=new LiveAudioBuffer(800,500);b.append(ms100);b.observe(true);b.append(ms100);s=b.observe(true,true,true);check(s!=null&&s.speechStart==0,"short word shown before first interval");
+  b.append(ms100);LiveAudioBuffer.Snapshot s=b.observe(true,true,true,true);check(s!=null&&s.pause,"pause partial");check(b.observe(true,true,true,true)==null,"no duplicate at same frame");
+  for(int i=0;i<10;i++){b.append(ms100);check(b.observe(true,true,false,true)==null,"quiet during pause");}
+  b.append(ms100);check(b.observe(true,false,false,true)!=null,"resumes after pause");
+  b=new LiveAudioBuffer(800,500);b.append(ms100);b.observe(true);b.append(ms100);s=b.observe(true,true,true,true);check(s!=null&&s.speechStart==0,"short word shown before first interval");
   b=new LiveAudioBuffer(400,300);b.adapt(5000);b.append(ms100);b.observe(true);int n=0;for(int i=0;i<40;i++){b.append(ms100);if(b.observe(true)!=null)n++;}check(n==2,"slow device capped at 2 s "+n);
   // Statistics.
   LatencyStats l=new LatencyStats();check(l.p95()==-1&&l.mean()==-1,"empty");for(int i=1;i<=100;i++)l.add(i);check(l.p50()==50&&l.mean()==51&&l.p95()==95&&l.count()==100,"mean/p95");
