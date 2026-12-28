@@ -16,10 +16,17 @@ final class LiveAudioBuffer {
  private boolean lengthLimited,exceptionUsed,carried,retryUsed,extensionUsed;
  private volatile int interval;private volatile long captionedId,blockedId=-1;
  private volatile long retryId=-1,retryFrom,inferenceMs;private volatile boolean extensionStopped;private volatile int retried,extended;
+ private volatile int floorShort,floorLong;private volatile boolean hot;private boolean extension;private String skip="";private final java.util.TreeMap<String,Integer> skips=new java.util.TreeMap<>();
  private volatile boolean speaking;private volatile int pauseSuppressed,lengthSuppressed;
  LiveAudioBuffer(){this(800,500);}
  LiveAudioBuffer(int firstMs,int intervalMs){this(firstMs,intervalMs,false,10);}
  LiveAudioBuffer(int firstMs,int intervalMs,boolean optimize,int maxSpeechSeconds){first=RATE/1000*firstMs;minimum=RATE/1000*intervalMs;interval=minimum;this.optimize=optimize;maximum=RATE*maxSpeechSeconds;}
+ // Off by default: on a phone it rarely ran and could delay the final caption.
+ LiveAudioBuffer extension(boolean on){extension=on;return this;}
+ // Capture thread. Lower bounds from ThermalPolicy, 0 = none; hot stops the extra caption.
+ void thermal(int shortMs,int longMs,boolean hot){floorShort=RATE/1000*shortMs;floorLong=RATE/1000*longMs;this.hot=hot;}
+ // Why utterances past the limit got no extra caption. Read after the capture thread has ended.
+ java.util.Map<String,Integer> extensionSkips(){return skips;}
  long currentId(){return utterance;}
  boolean speaking(){return speaking;}
  int pauseSuppressed(){return pauseSuppressed;}
@@ -38,7 +45,7 @@ final class LiveAudioBuffer {
  void append(float[] samples){for(float s:samples){ring[(int)(end%ring.length)]=s;end++;}}
  void completed(long frame){completed(frame,false);}
  // carry: the next utterance begins exactly at the cut, inside running speech.
- void completed(long frame,boolean carry){carried=carry;closed=Math.max(closed,frame);onset=-1;utterance++;lengthLimited=exceptionUsed=retryUsed=extensionUsed=false;blockedId=-1;}
+ void completed(long frame,boolean carry){if(extension&&lengthLimited&&!extensionUsed)skips.merge(skip,1,Integer::sum);carried=carry;closed=Math.max(closed,frame);onset=-1;utterance++;lengthLimited=exceptionUsed=retryUsed=extensionUsed=false;blockedId=-1;}
  Snapshot observe(boolean speech){return observe(speech,false,false,false);}
  // paused: a short silence while the main VAD still holds the utterance open; pauseStarted: its first window.
  // pauseCaption: experimental extra inference at the start of every pause.
@@ -52,7 +59,9 @@ final class LiveAudioBuffer {
    if(lengthLimited){
     blockedId=utterance;long left=(speechStart+maximum+FORCED-end)*1000/RATE;extensionStopped=paused||left<inferenceMs;
     // One more caption between the limit and the forced cut, only if it surely ends before the cut.
-    if(extensionUsed||paused||inferenceMs>SLOW||end-speechStart<maximum+LATE||last>=0&&end-last<GAP||left*2<inferenceMs*3)return null;
+    if(!extension||extensionUsed)return null;
+    skip=hot?"thermal":inferenceMs>SLOW?"slow_inference":paused?"pause":end-speechStart<maximum+LATE?"ended_early":last>=0&&end-last<GAP?"recent_caption":left*2<inferenceMs*3?"no_time":"";
+    if(!skip.isEmpty())return null;
     extensionUsed=true;extended++;return snapshot(speechStart,"extension");
    }
    if(paused&&!pauseCaption){
@@ -72,10 +81,10 @@ final class LiveAudioBuffer {
   return snapshot(speechStart,retry?"retry":"interval");
  }
  private Snapshot snapshot(long speechStart,String trigger){
-  int wait=interval;if(optimize&&end-speechStart>=LONG)wait=Math.max(wait,LONG_INTERVAL);next=end+wait;last=end;
+  int wait=interval;if(optimize&&end-speechStart>=LONG)wait=Math.max(wait,LONG_INTERVAL);wait=Math.max(wait,end-speechStart>=LONG?floorLong:floorShort);next=end+wait;last=end;
   long start=Math.max(Math.max(closed,end-ring.length),carried?closed:Math.max(0,onset-PREROLL));
   float[] a=new float[(int)(end-start)];for(int i=0;i<a.length;i++)a[i]=ring[(int)((start+i)%ring.length)];
-  return new Snapshot(utterance,start,end,a,speechStart,trigger,carried);
+  return new Snapshot(utterance,start,end,a,speechStart,trigger,carried,wait*1000/RATE);
  }
- static final class Snapshot {final long id,start,end,speechStart;final float[] audio;final boolean pause,carried;final String trigger;Snapshot(long id,long s,long e,float[] a,long speechStart,String trigger,boolean carried){this.id=id;start=s;end=e;audio=a;this.speechStart=speechStart;this.trigger=trigger;pause=trigger.equals("pause");this.carried=carried;}}
+ static final class Snapshot {final long id,start,end,speechStart;final float[] audio;final boolean pause,carried;final String trigger;final int waitMs;Snapshot(long id,long s,long e,float[] a,long speechStart,String trigger,boolean carried,int waitMs){this.waitMs=waitMs;this.id=id;start=s;end=e;audio=a;this.speechStart=speechStart;this.trigger=trigger;pause=trigger.equals("pause");this.carried=carried;}}
 }

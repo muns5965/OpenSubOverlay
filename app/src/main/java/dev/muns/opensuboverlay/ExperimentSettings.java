@@ -5,8 +5,8 @@ import java.util.*;
 final class ExperimentSettings {
  static final int VERSION=161;
  static final String VERSION_KEY="settingsVersion",BACKUP="backup161_",NOTICE="settingsNotice";
- static Map<String,Object> compatible(){Map<String,Object> m=new LinkedHashMap<>();m.put("vadThreshold",40);m.put("vadSilenceMs",350);m.put("maxSpeechS",10);m.put("prerollMs",0);m.put("firstMs",800);m.put("intervalMs",500);m.put("threads",4);m.put("optimizePartial",false);m.put("quietSplit",false);m.put("pausePartial",false);m.put("nativeTrace",false);return m;}
- static Map<String,Object> recommended(){Map<String,Object> m=compatible();m.put("prerollMs",300);m.put("firstMs",400);m.put("optimizePartial",true);m.put("quietSplit",true);return m;}
+ static Map<String,Object> compatible(){Map<String,Object> m=new LinkedHashMap<>();m.put("vadThreshold",40);m.put("vadSilenceMs",350);m.put("maxSpeechS",10);m.put("prerollMs",0);m.put("firstMs",800);m.put("intervalMs",500);m.put("threads",4);m.put("optimizePartial",false);m.put("quietSplit",false);m.put("pausePartial",false);m.put("nativeTrace",false);m.put("thermalAdapt",false);m.put("extendPartial",false);return m;}
+ static Map<String,Object> recommended(){Map<String,Object> m=compatible();m.put("prerollMs",300);m.put("firstMs",400);m.put("optimizePartial",true);m.put("quietSplit",true);m.put("thermalAdapt",true);return m;}
  // Values to write on the first start of this version; empty afterwards.
  static Map<String,Object> upgrade(Map<String,?> current){
   Map<String,Object> out=new LinkedHashMap<>();Object v=current.get(VERSION_KEY);if(v instanceof Integer&&(Integer)v>=VERSION)return out;
