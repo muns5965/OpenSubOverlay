@@ -24,6 +24,7 @@ final class ModelDownload {
   if(!sha.equals(actual)){part.delete();throw new IOException("모델 체크섬 불일치 (처음부터 다시 받기 필요)");}
   if(!part.renameTo(target))throw new IOException("모델 파일 이동 실패");
  }
+ static boolean valid(File f,long size,String sha,Progress progress,BooleanSupplier cancelled)throws Exception{return f.length()==size&&sha.equals(sha256(f,size,progress,cancelled));}
  static String sha256(File f,long size,Progress progress,BooleanSupplier cancelled)throws Exception{
   MessageDigest md=MessageDigest.getInstance("SHA-256");long done=0;try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1){if(cancelled.getAsBoolean())throw new Cancelled();md.update(b,0,n);done+=n;progress.update("SHA-256 검증",done,size);}}
   StringBuilder hex=new StringBuilder();for(byte x:md.digest())hex.append(String.format(Locale.US,"%02x",x&255));return hex.toString();

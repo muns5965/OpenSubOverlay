@@ -24,7 +24,7 @@ jobs:
       - name: Test subtitle splitter
         run: |
           mkdir -p /tmp/subtitle-tests
-          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java app/src/main/java/dev/muns/opensuboverlay/JapaneseNumbers.java app/src/main/java/dev/muns/opensuboverlay/SpeakerMatch.java tests/SubtitleSplitterTest.java tests/JapaneseNumbersTest.java app/src/main/java/dev/muns/opensuboverlay/LiveAudioBuffer.java app/src/main/java/dev/muns/opensuboverlay/LiveCaptionOrder.java app/src/main/java/dev/muns/opensuboverlay/LiveAgreement.java tests/LiveAudioBufferTest.java app/src/main/java/dev/muns/opensuboverlay/DiagnosticWav.java app/src/main/java/dev/muns/opensuboverlay/PartialCaption.java tests/DiagnosticTest.java app/src/main/java/dev/muns/opensuboverlay/AudioDecimator.java app/src/main/java/dev/muns/opensuboverlay/AudioExperiment.java tests/AudioExperimentTest.java app/src/main/java/dev/muns/opensuboverlay/SessionRecovery.java tests/SessionRecoveryTest.java app/src/main/java/dev/muns/opensuboverlay/WavInput.java tests/WavInputTest.java app/src/main/java/dev/muns/opensuboverlay/PreRoll.java app/src/main/java/dev/muns/opensuboverlay/LatencyStats.java app/src/main/java/dev/muns/opensuboverlay/SpeakerWindows.java app/src/main/java/dev/muns/opensuboverlay/SessionLedger.java app/src/main/java/dev/muns/opensuboverlay/ExperimentSettings.java tests/V16Test.java tests/V161Test.java app/src/main/java/dev/muns/opensuboverlay/CaptionFilter.java app/src/main/java/dev/muns/opensuboverlay/ModelDownload.java tests/V17Test.java
+          javac -d /tmp/subtitle-tests app/src/main/java/dev/muns/opensuboverlay/SubtitleSplitter.java app/src/main/java/dev/muns/opensuboverlay/JapaneseNumbers.java app/src/main/java/dev/muns/opensuboverlay/SpeakerMatch.java tests/SubtitleSplitterTest.java tests/JapaneseNumbersTest.java app/src/main/java/dev/muns/opensuboverlay/LiveAudioBuffer.java app/src/main/java/dev/muns/opensuboverlay/LiveCaptionOrder.java app/src/main/java/dev/muns/opensuboverlay/LiveAgreement.java tests/LiveAudioBufferTest.java app/src/main/java/dev/muns/opensuboverlay/DiagnosticWav.java app/src/main/java/dev/muns/opensuboverlay/PartialCaption.java tests/DiagnosticTest.java app/src/main/java/dev/muns/opensuboverlay/AudioDecimator.java app/src/main/java/dev/muns/opensuboverlay/AudioExperiment.java tests/AudioExperimentTest.java app/src/main/java/dev/muns/opensuboverlay/SessionRecovery.java tests/SessionRecoveryTest.java app/src/main/java/dev/muns/opensuboverlay/WavInput.java tests/WavInputTest.java app/src/main/java/dev/muns/opensuboverlay/PreRoll.java app/src/main/java/dev/muns/opensuboverlay/LatencyStats.java app/src/main/java/dev/muns/opensuboverlay/SpeakerWindows.java app/src/main/java/dev/muns/opensuboverlay/SessionLedger.java app/src/main/java/dev/muns/opensuboverlay/ExperimentSettings.java tests/V16Test.java tests/V161Test.java app/src/main/java/dev/muns/opensuboverlay/CaptionFilter.java app/src/main/java/dev/muns/opensuboverlay/ModelDownload.java tests/V17Test.java app/src/main/java/dev/muns/opensuboverlay/QuietSplit.java app/src/main/java/dev/muns/opensuboverlay/RunState.java tests/V171Test.java
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.SubtitleSplitterTest
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.JapaneseNumbersTest
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.LiveAudioBufferTest
@@ -35,6 +35,7 @@ jobs:
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.V16Test
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.V161Test
           java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.V17Test
+          java -cp /tmp/subtitle-tests dev.muns.opensuboverlay.V171Test
       - name: Fetch pinned Sherpa ONNX runtime
         run: |
           mkdir -p app/libs
@@ -69,13 +70,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/opensuboverlay-release.p12"
       - run: |
           mkdir -p dist
-          APK_NAME="OpenSubOverlay-v0.0.17-signed.apk"
+          APK_NAME="OpenSubOverlay-v0.0.17.1-signed.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/$APK_NAME"
           cd dist
           sha256sum "$APK_NAME" > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenSubOverlay-v0.0.17
+          name: OpenSubOverlay-v0.0.17.1
           path: dist/
           if-no-files-found: error

@@ -8,7 +8,7 @@ final class LiveAudioBuffer {
  private final float[] ring=new float[RATE*14];private final int first,minimum,maximum;private final boolean optimize;
  private long end,onset=-1,closed,next,last=-1,utterance=1;
  // Two independent causes: a pause ends when speech resumes, the length limit only with the next utterance.
- private boolean lengthLimited,exceptionUsed;
+ private boolean lengthLimited,exceptionUsed,carried;
  private volatile int interval;private volatile long captionedId,blockedId=-1;
  private volatile boolean speaking;private volatile int pauseSuppressed,lengthSuppressed;
  LiveAudioBuffer(){this(800,500);}
@@ -24,7 +24,9 @@ final class LiveAudioBuffer {
  // Waiting requests of this utterance are obsolete; checked again right before inference.
  boolean blocked(long id){return optimize&&blockedId==id;}
  void append(float[] samples){for(float s:samples){ring[(int)(end%ring.length)]=s;end++;}}
- void completed(long frame){closed=Math.max(closed,frame);onset=-1;utterance++;lengthLimited=exceptionUsed=false;blockedId=-1;}
+ void completed(long frame){completed(frame,false);}
+ // carry: the next utterance begins exactly at the cut, inside running speech.
+ void completed(long frame,boolean carry){carried=carry;closed=Math.max(closed,frame);onset=-1;utterance++;lengthLimited=exceptionUsed=false;blockedId=-1;}
  Snapshot observe(boolean speech){return observe(speech,false,false,false);}
  // paused: a short silence while the main VAD still holds the utterance open; pauseStarted: its first window.
  // pauseCaption: experimental extra inference at the start of every pause.
@@ -32,7 +34,7 @@ final class LiveAudioBuffer {
   speaking=speech;
   if(!speech)return null;
   if(onset<0){onset=end;next=end+first;last=-1;}
-  long speechStart=Math.max(closed,onset-DETECTION_LAG);
+  long speechStart=carried?closed:Math.max(closed,onset-DETECTION_LAG);
   if(optimize){
    if(!lengthLimited&&end-speechStart>=maximum){lengthLimited=true;lengthSuppressed++;}
    if(lengthLimited){blockedId=utterance;return null;}
@@ -50,7 +52,7 @@ final class LiveAudioBuffer {
  }
  private Snapshot snapshot(long speechStart,boolean pause){
   int wait=interval;if(optimize&&end-speechStart>=LONG)wait=Math.max(wait,LONG_INTERVAL);next=end+wait;last=end;
-  long start=Math.max(Math.max(closed,end-ring.length),Math.max(0,onset-PREROLL));
+  long start=Math.max(Math.max(closed,end-ring.length),carried?closed:Math.max(0,onset-PREROLL));
   float[] a=new float[(int)(end-start)];for(int i=0;i<a.length;i++)a[i]=ring[(int)((start+i)%ring.length)];
   return new Snapshot(utterance,start,end,a,speechStart,pause);
  }
