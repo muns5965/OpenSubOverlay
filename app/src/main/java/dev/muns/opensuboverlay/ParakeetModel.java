@@ -12,10 +12,12 @@ final class ParakeetModel {
  private static File model(Context c){return new File(dir(c),"model.int8.onnx");}
  private static File tokens(Context c){return new File(dir(c),"tokens.txt");}
  static boolean ready(Context c){return new File(dir(c),"verified").isFile()&&model(c).length()==SIZE&&tokens(c).length()==TOKENS_SIZE;}
+ static boolean installed(Context c){return ready(c)&&ModelStore.vadReady(c);}
  static boolean needsCheck(Context c){return !ready(c)&&model(c).length()==SIZE;}
  static long partial(Context c){return ModelDownload.part(model(c)).length();}
  static void stop(){cancel=true;}
- static synchronized void download(Context c){if(busy||ready(c))return;busy=true;cancel=false;done=partial(c);status="연결 준비";Context ctx=c.getApplicationContext();new Thread(()->{File d=dir(ctx);try{
+ static synchronized void download(Context c){if(busy||installed(c))return;busy=true;cancel=false;done=partial(c);status="연결 준비";Context ctx=c.getApplicationContext();new Thread(()->{File d=dir(ctx);try{
+  ModelStore.ensureVad(ctx,(phase,n,total)->status="음성 감지 모델 "+phase,()->cancel);if(ready(ctx)){status="설치 완료";return;}
   d.mkdirs();new File(d,"verified").delete();if(d.getUsableSpace()<SIZE-partial(ctx)+200000000L)throw new IOException("저장공간 부족 (약 860MB 필요)");
   ModelDownload.Progress p=(phase,n,total)->{status=phase;if(total==SIZE)done=n;};
   // Files already in place are checked again: the right size alone does not prove the content.

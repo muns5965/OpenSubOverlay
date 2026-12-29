@@ -12,5 +12,10 @@ final class SpeechChoice {
  // Only Japanese has a second model; its last choice survives a switch to another language and back.
  static int[] models(String code){return "ja".equals(code)?new int[]{SENSEVOICE,PARAKEET}:new int[]{SENSEVOICE};}
  static int modelPosition(String code,int remembered){int[] m=models(code);for(int i=0;i<m.length;i++)if(m[i]==remembered)return i;return 0;}
+ // Null when recognition can start. NVIDIA alone is enough for Japanese; without it SenseVoice takes over if installed.
+ static String missing(int model,boolean nvidia,boolean senseVoice,boolean vad){
+  if(model==PARAKEET?!nvidia&&!senseVoice:!senseVoice)return model==PARAKEET?"NVIDIA 모델을 먼저 설치하세요":"SenseVoice 모델을 먼저 설치하세요";
+  return vad?null:"음성 감지 모델이 없습니다. 모델 설치 버튼을 누르세요";
+ }
  static boolean numbers(String code){return "ja".equals(code)||"auto".equals(code);}
 }

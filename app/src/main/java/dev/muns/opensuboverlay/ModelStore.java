@@ -17,20 +17,13 @@ public final class ModelStore {
 
  static File dir(Context c){return new File(c.getFilesDir(),"sensevoice-20240717-int8");}
  static boolean ready(Context c){File d=dir(c);return new File(d,"verified").isFile()&&new File(d,"model.int8.onnx").length()>1000000&&new File(d,"tokens.txt").length()>0;}
- static File vadFile(Context c){return new File(dir(c),"silero_vad.onnx");}
- static boolean speechReady(Context c){return ready(c)&&vadFile(c).length()==643854;}
- static void ensureVad(Context c)throws Exception{
-  File target=vadFile(c);if(target.length()==643854)return;
-  update("Silero VAD 다운로드",0,643854,false);status="발화 검출 모델 다운로드";
-  File tmp=new File(dir(c),"vad.part");HttpURLConnection conn=(HttpURLConnection)new java.net.URL("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx").openConnection();conn.setConnectTimeout(20000);conn.setReadTimeout(30000);
-  MessageDigest md=MessageDigest.getInstance("SHA-256");long done=0;
-  try{if(conn.getResponseCode()!=200)throw new IOException("VAD HTTP "+conn.getResponseCode());
-   try(InputStream in=conn.getInputStream();OutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){done+=n;if(done>643854)throw new IOException("VAD size");md.update(b,0,n);out.write(b,0,n);update("Silero VAD 다운로드",done,643854,false);}}
-  }finally{conn.disconnect();}
-  StringBuilder hex=new StringBuilder();for(byte x:md.digest())hex.append(String.format(Locale.US,"%02x",x&255));
-  if(done!=643854||!hex.toString().equals("9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6")){tmp.delete();throw new IOException("VAD SHA-256 불일치");}
-  if(!tmp.renameTo(target))throw new IOException("VAD 설치 실패");
- }
+ static File vadFile(Context c){return new File(new File(c.getFilesDir(),"vad"),"silero_vad.onnx");}
+ static boolean speechReady(Context c){return ready(c)&&vadReady(c);}
+ private static File oldVad(Context c){return new File(dir(c),"silero_vad.onnx");}
+ static boolean vadReady(Context c){return VadModel.ready(vadFile(c));}
+ static void migrateVad(Context c){VadModel.migrate(oldVad(c),vadFile(c));}
+ static void ensureVad(Context c,ModelDownload.Progress p,java.util.function.BooleanSupplier cancelled)throws Exception{VadModel.ensure(oldVad(c),vadFile(c),p,cancelled);}
+ private static void ensureVad(Context c)throws Exception{ensureVad(c,(phase,n,total)->update("음성 감지 모델 "+phase,n,total,false),()->false);}
  static synchronized void download(Context c){if(busy||speechReady(c)||ProbeService.active)return;busy=true;update("연결 준비",Math.min(SIZE,new File(dir(c),"download.part").length()),SIZE,false);Context ctx=c.getApplicationContext();new Thread(()->{
  File d=dir(ctx),part=new File(d,"download.part");
  try{d.mkdirs();if(ready(ctx)){ensureVad(ctx);status="모델 설치 완료";update("설치 완료",SIZE,SIZE,false);return;} if(d.getUsableSpace()<400000000L)throw new IOException("저장공간 400MB 이상 필요");
@@ -44,5 +37,6 @@ public final class ModelStore {
  try(FileOutputStream out=new FileOutputStream(new File(d,"verified"))){out.write(SHA.getBytes(java.nio.charset.StandardCharsets.UTF_8));}part.delete();ensureVad(ctx);status="모델 설치 완료";update("설치 완료",SIZE,SIZE,false);
  }catch(Exception e){status="다운로드 실패: "+e.getMessage();update("실패 · 다시 다운로드 가능",Math.min(SIZE,part.length()),SIZE,false);}finally{busy=false;}
  },"model-download").start();}
+ // The shared VAD model is outside this folder and stays.
  static synchronized void delete(Context c){if(busy||ProbeService.active)return;File[] files=dir(c).listFiles();if(files!=null)for(File f:files)f.delete();status="모델 삭제됨";update("다운로드 대기",0,SIZE,false);}
 }
